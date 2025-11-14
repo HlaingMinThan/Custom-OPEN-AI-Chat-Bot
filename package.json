@@ -1,19 +1,20 @@
 {
-  "name": "fullstack_bun",
-  "module": "index.ts",
-  "type": "module",
-  "scripts": {
-    "dev": "bun run index.ts",
-    "start": "bun run index.ts"
-  },
-  "devDependencies": {
-    "bun-types": "latest",
-    "concurrently": "^9.2.1"
-  },
-  "peerDependencies": {
-    "typescript": "^5.0.0"
-  },
-  "workspaces": [
-    "packages/*"
-  ]
+   "name": "fullstack_bun",
+   "module": "index.ts",
+   "type": "module",
+   "scripts": {
+      "dev": "bun run index.ts",
+      "lint": "prettier --write .",
+      "start": "bun run index.ts"
+   },
+   "devDependencies": {
+      "bun-types": "latest",
+      "concurrently": "^9.2.1"
+   },
+   "peerDependencies": {
+      "typescript": "^5.0.0"
+   },
+   "workspaces": [
+      "packages/*"
+   ]
 }
