@@ -6,7 +6,7 @@ function App() {
     .then(data=> console.log(data))
   })
   return (
-    <div>App</div>
+    <div className='text-2xl font-bold'>App</div>
   )
 }
 
