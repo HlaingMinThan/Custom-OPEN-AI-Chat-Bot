@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Button } from './components/ui/button'
 
 function App() {
   useEffect(() => {
@@ -6,7 +7,10 @@ function App() {
     .then(data=> console.log(data))
   })
   return (
+    <>
     <div className='text-2xl font-bold'>App</div>
+    <Button>Hello</Button>
+    </>
   )
 }
 
