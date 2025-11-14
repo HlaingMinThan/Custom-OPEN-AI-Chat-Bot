@@ -1,10 +1,13 @@
 import express from "express";
+import dotevn from "dotenv";
+
+dotevn.config();
 
 const app = express();
 const PORT = 3000;
 
 app.get("/", (req, res) => {
-  res.send("hello hlaing min than");
+  res.send(process.env.OPEN_AI_API_KEY);
 });
 
 app.listen(PORT, () => {
