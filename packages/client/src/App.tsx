@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { Button } from './components/ui/button';
 import ChatBot from './components/ChatBot';
 
 function App() {
@@ -8,7 +7,11 @@ function App() {
          .then((res) => res.json())
          .then((data) => console.log(data));
    });
-   return <ChatBot />;
+   return (
+      <div className="h-screen w-screen">
+         <ChatBot />
+      </div>
+   );
 }
 
 export default App;
