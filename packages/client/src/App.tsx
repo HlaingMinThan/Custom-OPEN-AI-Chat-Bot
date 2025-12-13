@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Button } from './components/ui/button';
+import ChatBot from './components/ChatBot';
 
 function App() {
    useEffect(() => {
@@ -7,12 +8,7 @@ function App() {
          .then((res) => res.json())
          .then((data) => console.log(data));
    });
-   return (
-      <>
-         <div className="text-2xl font-bold">App</div>
-         <Button>Hello</Button>
-      </>
-   );
+   return <ChatBot />;
 }
 
 export default App;
