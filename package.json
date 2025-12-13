@@ -20,6 +20,8 @@
     "packages/*"
   ],
   "dependencies": {
-    "lint-staged": "^16.2.6"
+    "lint-staged": "^16.2.6",
+    "openai": "^6.9.0",
+    "zod": "^4.1.12"
   }
 }
