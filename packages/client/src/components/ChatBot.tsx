@@ -26,15 +26,17 @@ function ChatBot() {
       setIsSubmitting(true);
 
       try {
+         setTimeout(() => {
+            chatFormRef.current?.reset();
+         }, 100);
          let { data } = await axios.post('/api/chat', {
             prompt,
             conversationId: conversationId.current,
          });
-
          // Hide typing indicator and add bot response
          setIsBotTyping(false);
          setIsSubmitting(false);
-         chatFormRef.current?.reset();
+
          const botMessage: Message = {
             id: crypto.randomUUID(),
             role: 'bot',
