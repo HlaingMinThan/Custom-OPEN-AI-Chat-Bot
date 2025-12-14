@@ -3,6 +3,7 @@ import axios from 'axios';
 import type { Message, ChatFormData } from './types';
 import MessagesList from './MessagesList';
 import ChatForm, { type ChatFormRef } from './ChatForm';
+import { playMessageSentSound, playMessageReceivedSound } from '../lib/sound';
 
 function ChatBot() {
    const [messages, setMessages] = useState<Message[]>([]);
@@ -20,6 +21,7 @@ function ChatBot() {
          timestamp: new Date(),
       };
       setMessages((prev) => [...prev, userMessage]);
+      playMessageSentSound();
 
       // Show typing indicator
       setIsBotTyping(true);
@@ -44,6 +46,7 @@ function ChatBot() {
             timestamp: new Date(),
          };
          setMessages((prev) => [...prev, botMessage]);
+         playMessageReceivedSound();
       } catch (error) {
          console.error('Error submitting message:', error);
          // Hide typing indicator and add error message
