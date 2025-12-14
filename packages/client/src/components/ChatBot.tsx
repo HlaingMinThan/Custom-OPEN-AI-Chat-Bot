@@ -1,7 +1,8 @@
 import { useForm } from 'react-hook-form';
 import { Button } from './ui/button';
 import axios from 'axios';
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
+import Markdown from 'react-markdown';
 
 interface ChatFormData {
    prompt: string;
@@ -12,6 +13,7 @@ interface Message {
    role: 'user' | 'bot';
    content: string;
    timestamp: Date;
+   isTyping?: boolean;
 }
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -32,8 +34,14 @@ function ChatBot() {
    });
 
    const conversationId = useRef(crypto.randomUUID());
+   const messagesEndRef = useRef<HTMLDivElement>(null);
    const messageValue = watch('prompt');
    const currentLength = messageValue?.length || 0;
+
+   // Auto-scroll to bottom when messages change
+   useEffect(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+   }, [messages]);
 
    const onSubmit = async ({ prompt }: ChatFormData) => {
       // Add user message to state
@@ -45,33 +53,48 @@ function ChatBot() {
       };
       setMessages((prev) => [...prev, userMessage]);
 
+      // Add typing indicator
+      const typingMessageId = crypto.randomUUID();
+      const typingMessage: Message = {
+         id: typingMessageId,
+         role: 'bot',
+         content: '',
+         timestamp: new Date(),
+         isTyping: true,
+      };
+      setMessages((prev) => [...prev, typingMessage]);
+
       try {
+         reset();
          let { data } = await axios.post('/api/chat', {
             prompt,
             conversationId: conversationId.current,
          });
 
-         // Add bot response to state
-         const botMessage: Message = {
-            id: crypto.randomUUID(),
-            role: 'bot',
-            content: data.message,
-            timestamp: new Date(),
-         };
-         setMessages((prev) => [...prev, botMessage]);
-
-         // Reset form after successful submission
-         reset();
+         // Remove typing indicator and add bot response
+         setMessages((prev) => {
+            const filtered = prev.filter((msg) => msg.id !== typingMessageId);
+            const botMessage: Message = {
+               id: crypto.randomUUID(),
+               role: 'bot',
+               content: data.message,
+               timestamp: new Date(),
+            };
+            return [...filtered, botMessage];
+         });
       } catch (error) {
          console.error('Error submitting message:', error);
-         // Optionally add an error message to the chat
-         const errorMessage: Message = {
-            id: crypto.randomUUID(),
-            role: 'bot',
-            content: 'Sorry, I encountered an error. Please try again.',
-            timestamp: new Date(),
-         };
-         setMessages((prev) => [...prev, errorMessage]);
+         // Remove typing indicator and add error message
+         setMessages((prev) => {
+            const filtered = prev.filter((msg) => msg.id !== typingMessageId);
+            const errorMessage: Message = {
+               id: crypto.randomUUID(),
+               role: 'bot',
+               content: 'Sorry, I encountered an error. Please try again.',
+               timestamp: new Date(),
+            };
+            return [...filtered, errorMessage];
+         });
       }
    };
 
@@ -100,22 +123,35 @@ function ChatBot() {
                               : 'bg-muted text-muted-foreground'
                         }`}
                      >
-                        <div className="text-sm whitespace-pre-wrap wrap-break-word">
-                           {message.content}
-                        </div>
-                        <div
-                           className={`text-xs mt-1 ${
-                              message.role === 'user'
-                                 ? 'text-primary-foreground/70'
-                                 : 'text-muted-foreground/70'
-                           }`}
-                        >
-                           {message.timestamp.toLocaleTimeString()}
-                        </div>
+                        {message.isTyping ? (
+                           <div className="flex items-center gap-1 py-1">
+                              <div className="flex gap-1">
+                                 <div className="w-2 h-2 bg-muted-foreground/70 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                                 <div className="w-2 h-2 bg-muted-foreground/70 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                                 <div className="w-2 h-2 bg-muted-foreground/70 rounded-full animate-bounce"></div>
+                              </div>
+                           </div>
+                        ) : (
+                           <>
+                              <div className="text-sm whitespace-pre-wrap wrap-break-word">
+                                 <Markdown>{message.content}</Markdown>
+                              </div>
+                              <div
+                                 className={`text-xs mt-1 ${
+                                    message.role === 'user'
+                                       ? 'text-primary-foreground/70'
+                                       : 'text-muted-foreground/70'
+                                 }`}
+                              >
+                                 {message.timestamp.toLocaleTimeString()}
+                              </div>
+                           </>
+                        )}
                      </div>
                   </div>
                ))
             )}
+            <div ref={messagesEndRef} />
          </div>
 
          {/* Chat Form */}

@@ -15,7 +15,7 @@ const ChatService = {
          model: 'gpt-4o-mini',
          input: prompt,
          temperature: 0.2, // (not much creativity need for simple chat bot),
-         max_output_tokens: 100,
+         max_output_tokens: 200,
          previous_response_id: Conversation.getLastResponseId(conversationId),
       });
       Conversation.setLastResponseId(conversationId, response.id);
