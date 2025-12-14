@@ -1,7 +1,9 @@
 import OpenAI from 'openai';
 import Conversation from '../repositories/Conversation';
-
+import template from './prompt.txt';
 const client = new OpenAI({ apiKey: process.env.OPEN_AI_API_KEY });
+
+const instructions = template;
 
 const ChatService = {
    sendMessage: async (
@@ -17,6 +19,7 @@ const ChatService = {
          temperature: 0.2, // (not much creativity need for simple chat bot),
          max_output_tokens: 200,
          previous_response_id: Conversation.getLastResponseId(conversationId),
+         instructions,
       });
       Conversation.setLastResponseId(conversationId, response.id);
       return {
