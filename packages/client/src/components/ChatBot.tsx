@@ -13,13 +13,13 @@ interface Message {
    role: 'user' | 'bot';
    content: string;
    timestamp: Date;
-   isTyping?: boolean;
 }
 
 const MAX_MESSAGE_LENGTH = 1000;
 
 function ChatBot() {
    const [messages, setMessages] = useState<Message[]>([]);
+   const [isBotTyping, setIsBotTyping] = useState(false);
    const {
       register,
       handleSubmit,
@@ -38,10 +38,10 @@ function ChatBot() {
    const messageValue = watch('prompt');
    const currentLength = messageValue?.length || 0;
 
-   // Auto-scroll to bottom when messages change
+   // Auto-scroll to bottom when messages change or bot is typing
    useEffect(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-   }, [messages]);
+   }, [messages, isBotTyping]);
 
    const onSubmit = async ({ prompt }: ChatFormData) => {
       // Add user message to state
@@ -53,16 +53,8 @@ function ChatBot() {
       };
       setMessages((prev) => [...prev, userMessage]);
 
-      // Add typing indicator
-      const typingMessageId = crypto.randomUUID();
-      const typingMessage: Message = {
-         id: typingMessageId,
-         role: 'bot',
-         content: '',
-         timestamp: new Date(),
-         isTyping: true,
-      };
-      setMessages((prev) => [...prev, typingMessage]);
+      // Show typing indicator
+      setIsBotTyping(true);
 
       try {
          reset();
@@ -71,30 +63,35 @@ function ChatBot() {
             conversationId: conversationId.current,
          });
 
-         // Remove typing indicator and add bot response
-         setMessages((prev) => {
-            const filtered = prev.filter((msg) => msg.id !== typingMessageId);
-            const botMessage: Message = {
-               id: crypto.randomUUID(),
-               role: 'bot',
-               content: data.message,
-               timestamp: new Date(),
-            };
-            return [...filtered, botMessage];
-         });
+         // Hide typing indicator and add bot response
+         setIsBotTyping(false);
+         const botMessage: Message = {
+            id: crypto.randomUUID(),
+            role: 'bot',
+            content: data.message,
+            timestamp: new Date(),
+         };
+         setMessages((prev) => [...prev, botMessage]);
       } catch (error) {
          console.error('Error submitting message:', error);
-         // Remove typing indicator and add error message
-         setMessages((prev) => {
-            const filtered = prev.filter((msg) => msg.id !== typingMessageId);
-            const errorMessage: Message = {
-               id: crypto.randomUUID(),
-               role: 'bot',
-               content: 'Sorry, I encountered an error. Please try again.',
-               timestamp: new Date(),
-            };
-            return [...filtered, errorMessage];
-         });
+         // Hide typing indicator and add error message
+         setIsBotTyping(false);
+         const errorMessage: Message = {
+            id: crypto.randomUUID(),
+            role: 'bot',
+            content: 'Sorry, I encountered an error. Please try again.',
+            timestamp: new Date(),
+         };
+         setMessages((prev) => [...prev, errorMessage]);
+      }
+   };
+
+   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+         e.preventDefault();
+         if (isValid && !isSubmitting) {
+            handleSubmit(onSubmit)();
+         }
       }
    };
 
@@ -107,23 +104,56 @@ function ChatBot() {
                   No messages yet. Start a conversation!
                </div>
             ) : (
-               messages.map((message) => (
-                  <div
-                     key={message.id}
-                     className={`flex ${
-                        message.role === 'user'
-                           ? 'justify-end'
-                           : 'justify-start'
-                     }`}
-                  >
+               <>
+                  {messages.map((message) => (
                      <div
-                        className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                        key={message.id}
+                        className={`flex ${
                            message.role === 'user'
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted text-muted-foreground'
+                              ? 'justify-end'
+                              : 'justify-start'
                         }`}
                      >
-                        {message.isTyping ? (
+                        <div
+                           className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                              message.role === 'user'
+                                 ? 'bg-primary text-primary-foreground'
+                                 : 'bg-muted text-muted-foreground'
+                           }`}
+                        >
+                           <div
+                              className="text-sm whitespace-pre-wrap wrap-break-word"
+                              onCopy={(e) => {
+                                 const selection = window
+                                    .getSelection()
+                                    ?.toString()
+                                    .trim();
+                                 if (selection) {
+                                    e.preventDefault();
+                                    e.clipboardData.setData(
+                                       'text/plain',
+                                       selection
+                                    );
+                                 }
+                              }}
+                           >
+                              <Markdown>{message.content}</Markdown>
+                           </div>
+                           <div
+                              className={`text-xs mt-1 ${
+                                 message.role === 'user'
+                                    ? 'text-primary-foreground/70'
+                                    : 'text-muted-foreground/70'
+                              }`}
+                           >
+                              {message.timestamp.toLocaleTimeString()}
+                           </div>
+                        </div>
+                     </div>
+                  ))}
+                  {isBotTyping && (
+                     <div className="flex justify-start">
+                        <div className="max-w-[80%] rounded-lg px-4 py-2 bg-muted text-muted-foreground">
                            <div className="flex items-center gap-1 py-1">
                               <div className="flex gap-1">
                                  <div className="w-2 h-2 bg-muted-foreground/70 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
@@ -131,25 +161,10 @@ function ChatBot() {
                                  <div className="w-2 h-2 bg-muted-foreground/70 rounded-full animate-bounce"></div>
                               </div>
                            </div>
-                        ) : (
-                           <>
-                              <div className="text-sm whitespace-pre-wrap wrap-break-word">
-                                 <Markdown>{message.content}</Markdown>
-                              </div>
-                              <div
-                                 className={`text-xs mt-1 ${
-                                    message.role === 'user'
-                                       ? 'text-primary-foreground/70'
-                                       : 'text-muted-foreground/70'
-                                 }`}
-                              >
-                                 {message.timestamp.toLocaleTimeString()}
-                              </div>
-                           </>
-                        )}
+                        </div>
                      </div>
-                  </div>
-               ))
+                  )}
+               </>
             )}
             <div ref={messagesEndRef} />
          </div>
@@ -165,7 +180,8 @@ function ChatBot() {
                         message: `Message must be less than ${MAX_MESSAGE_LENGTH} characters`,
                      },
                   })}
-                  placeholder="Type your message here..."
+                  onKeyDown={handleKeyDown}
+                  placeholder="Type your message here... (Press Enter to send, Shift+Enter for new line)"
                   className="w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-y"
                   maxLength={MAX_MESSAGE_LENGTH}
                />
